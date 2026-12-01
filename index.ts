@@ -12,6 +12,9 @@ import { MODEL_HELP } from './src/model-catalog.ts';
 import { submitGeneration, retrieveTask, retrieveTasks } from './src/client.ts';
 import type { TaskResult } from './src/client.ts';
 
+// Keep the published nullable JSON Schema shape for existing workflows.
+const creditValue = () => z.union([z.number(), z.null().describe('Not reported')]);
+
 const secretSchema = z.object({
   apiKey: z.string().min(1).meta({
     title: 'Ace Data Cloud API key',
@@ -26,7 +29,7 @@ const outputSchema = z.object({
   status: z.enum(['pending', 'succeeded', 'failed']).meta({ title: 'Task status' } satisfies OutputSchemaMetaType),
   success: z.boolean().meta({ title: 'Succeeded' } satisfies OutputSchemaMetaType),
   mediaUrls: z.array(z.string()).meta({ title: 'Media URLs' } satisfies OutputSchemaMetaType),
-  costCredits: z.number().nullable().meta({ title: 'Reported Credits' } satisfies OutputSchemaMetaType)
+  costCredits: creditValue().meta({ title: 'Reported Credits' } satisfies OutputSchemaMetaType)
 });
 
 const generateHandler = createToolHandler({
@@ -68,7 +71,7 @@ const batchOutputSchema = z.object({
     status: z.enum(['pending', 'succeeded', 'failed']),
     success: z.boolean(),
     mediaUrls: z.array(z.string()),
-    costCredits: z.number().nullable(),
+    costCredits: creditValue(),
   })).meta({ title: 'Tasks' } satisfies OutputSchemaMetaType)
 });
 
@@ -87,13 +90,13 @@ const batchHandler = createToolHandler({
 export default defineToolSet({
   manifest: {
     pluginId: 'acedataWan',
-    version: '0.2.5',
+    version: '0.2.6',
     name: { en: 'Ace Data Cloud Wan', 'zh-CN': 'Ace Data Cloud Wan 视频' },
     description: {
       en: 'Generate video with Wan through Ace Data Cloud and retrieve the same task.',
       'zh-CN': '通过 Ace Data Cloud Wan 视频生成并查询同一任务。'
     },
-    versionDescription: { en: 'Update bundled schema validation for collection safety', 'zh-CN': '更新内置校验以提高集合处理安全性' },
+    versionDescription: { en: 'Bound reference lists and preserve schema compatibility', 'zh-CN': '限制参考素材数量并保持结构兼容性' },
     author: 'Ace Data Cloud',
     repoUrl: 'https://github.com/AceDataCloud/WanFastGPT',
     tutorialUrl: 'https://github.com/AceDataCloud/WanFastGPT#quick-start',
