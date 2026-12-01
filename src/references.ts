@@ -1,5 +1,5 @@
 import z from 'zod';
-const httpsUrl = z.string().url().startsWith('https://');
+const httpsUrl = z.string().url().startsWith('https://').meta({ format: 'uri' });
 import { ACTIONS, MEDIA_TYPES } from './model-catalog.ts';
 export const referenceInputs = {
   action: z.enum(ACTIONS).default('text2video').meta({ title: 'Mode', description: 'Use image-to-video for Wan 2.6 image and reference-video models.' }),
