@@ -87,13 +87,13 @@ const batchHandler = createToolHandler({
 export default defineToolSet({
   manifest: {
     pluginId: 'acedataWan',
-    version: '0.2.3',
+    version: '0.2.4',
     name: { en: 'Ace Data Cloud Wan', 'zh-CN': 'Ace Data Cloud Wan 视频' },
     description: {
       en: 'Generate video with Wan through Ace Data Cloud and retrieve the same task.',
       'zh-CN': '通过 Ace Data Cloud Wan 视频生成并查询同一任务。'
     },
-    versionDescription: { en: 'Use product artwork for the plugin icon', 'zh-CN': '使用产品专属图标' },
+    versionDescription: { en: 'Use original Wan artwork and plain service links', 'zh-CN': '使用原创 Wan 图标和直接服务链接' },
     author: 'Ace Data Cloud',
     repoUrl: 'https://github.com/AceDataCloud/WanFastGPT',
     tutorialUrl: 'https://github.com/AceDataCloud/WanFastGPT#quick-start',
