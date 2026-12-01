@@ -33,6 +33,16 @@ test('passes Wan 3 typed media and reference audio without renaming', async () =
   expect(body.media).toEqual(media);
   expect(body.audio_url).toBe(audio);
 });
+test('bounds reference videos before validating a large invalid collection', () => {
+  const valid = handler.inputSchema.safeParse({ prompt: 'A paper sphere', referenceVideoUrls: Array(3).fill(video) });
+  expect(valid.success).toBe(true);
+  expect(handler.inputSchema.safeParse({ prompt: 'A paper sphere', referenceVideoUrls: Array(4).fill(video) }).success).toBe(false);
+  const oversized = handler.inputSchema.safeParse({ prompt: 'A paper sphere', referenceVideoUrls: Array(20000).fill('not-a-url') });
+  expect(oversized.success).toBe(false);
+  if (oversized.success) throw new Error('Expected the reference limit to reject the input');
+  expect(oversized.error.issues.length).toBeLessThanOrEqual(2);
+  expect(oversized.error.issues.some(issue => issue.code === 'too_big' && issue.path[0] === 'referenceVideoUrls')).toBe(true);
+});
 test('rejects missing image or video references before transport', async () => {
   for (const model of ['wan2.6-i2v', 'wan2.6-i2v-flash', 'wan2.6-r2v']) {
     await expect(capture({ model })).rejects.toThrow(/require/);

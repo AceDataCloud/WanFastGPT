@@ -4,7 +4,7 @@ import { ACTIONS, MEDIA_TYPES } from './model-catalog.ts';
 export const referenceInputs = {
   action: z.enum(ACTIONS).default('text2video').meta({ title: 'Mode', description: 'Use image-to-video for Wan 2.6 image and reference-video models.' }),
   imageUrl: httpsUrl.optional().meta({ title: 'First frame image URL' }),
-  referenceVideoUrls: z.array(httpsUrl).min(1).optional().meta({ title: 'Reference video URLs' }),
+  referenceVideoUrls: z.array(httpsUrl).min(1).max(3).optional().meta({ title: 'Reference video URLs' }),
   audioUrl: httpsUrl.optional().meta({ title: 'Reference audio URL' }),
   media: z.array(z.object({ type: z.enum(MEDIA_TYPES), url: httpsUrl })).min(1).max(10).optional().meta({ title: 'Wan 3 reference media' })
 };
