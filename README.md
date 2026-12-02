@@ -6,7 +6,7 @@ Generate video and retrieve the result in a FastGPT workflow. [简体中文](REA
 
 ## Model and reference inputs
 
-Wan 2.6 i2v/i2v-flash use image2video mode and a first-frame image; r2v uses image2video mode with up to three reference video URLs. Wan 3 can receive the documented typed reference media list. The model field remains free text; choose the documented mode, resolution, duration and references for the selected model.
+Wan 2.6 i2v/i2v-flash use image2video mode and a first-frame image; r2v uses image2video mode with up to three reference video URLs. For the default Wan 3 model, supply references in the typed **Wan 3 reference media** list: use `first_frame` for an image, `reference_video` for a video, and `reference_audio` for audio. Wan 3 infers its mode from `media` and does not use the Wan 2.6 reference fields. Frame media cannot be mixed with reference media. The model field remains free text; choose the documented mode, resolution, duration and references for the selected model. Wan 2.6 durations are 5, 10, or 15 seconds.
 
 The Model field lists the current published models in its help text and still accepts exact model IDs as free text. Its catalog is generated from the public API contract. A daily workflow proposes a draft source update; it never publishes a package or runs generation. Review and release are separate. Existing tool IDs, text-generation defaults and task lookup behavior are preserved. No paid model execution was performed for this update.
 

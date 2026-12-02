@@ -27,11 +27,11 @@ for (const model of MODELS) test(`preserves ${model} and its required references
   if ('imageUrl' in values) expect(body.image_url).toBe(image);
   if ('referenceVideoUrls' in values) expect(body.reference_video_urls).toEqual([video]);
 });
-test('passes Wan 3 typed media and reference audio without renaming', async () => {
-  const media = [{ type: 'first_frame', url: image }, { type: 'reference_video', url: video }, { type: 'reference_audio', url: audio }];
-  const body = await capture({ model: 'wan3.0-video', action: 'image2video', media, audioUrl: audio });
+test('passes Wan 3 typed reference media without renaming', async () => {
+  const media = [{ type: 'reference_image', url: image }, { type: 'reference_video', url: video }, { type: 'reference_audio', url: audio }];
+  const body = await capture({ model: 'wan3.0-video', action: 'image2video', media });
   expect(body.media).toEqual(media);
-  expect(body.audio_url).toBe(audio);
+  expect(body).not.toHaveProperty('audio_url');
 });
 test('bounds reference videos before validating a large invalid collection', () => {
   const valid = handler.inputSchema.safeParse({ prompt: 'A paper sphere', referenceVideoUrls: Array(3).fill(video) });
