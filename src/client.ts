@@ -106,6 +106,9 @@ async function post(path: string, apiKey: string, payload: Record<string, unknow
 }
 
 export async function submitGeneration(input: GenerateInput, apiKey: string): Promise<TaskResult> {
+  if (['wan2.6-t2v', 'wan2.6-i2v', 'wan2.6-i2v-flash', 'wan2.6-r2v'].includes(input.model) && ![5, 10, 15].includes(input.duration)) {
+    throw new Error('Wan 2.6 duration must be 5, 10, or 15 seconds.');
+  }
   const payload: Record<string, unknown> = {
     prompt: input.prompt,
     model: input.model,
