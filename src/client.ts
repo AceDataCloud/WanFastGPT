@@ -7,6 +7,8 @@ export type TaskResult = {
   success: boolean;
   mediaUrls: string[];
   costCredits: number | null;
+  videoId?: string;
+  errorCode?: 'missing_video';
 };
 
 export type GenerateInput = {
@@ -20,10 +22,9 @@ export type GenerateInput = {
 
 const GENERATE_PATH = '/wan/videos';
 const TASK_PATH = '/wan/tasks';
-const successful = new Set(['succeeded', 'success', 'complete', 'completed', 'finished']);
 const failed = new Set(['failed', 'failure', 'error', 'cancelled', 'canceled', 'rejected']);
 const pending = new Set(['pending', 'queued', 'processing', 'running', 'in_progress', 'accepted', 'submitted', 'waiting']);
-const mediaKeys = new Set(['url', 'image_url', 'audio_url', 'video_url', 'file_url', 'media_url']);
+const resultKeys = ['data', 'content', 'result', 'output', 'videos', 'items', 'task'] as const;
 
 function obj(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -38,24 +39,42 @@ function id(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 }
 
-function mediaUrls(value: unknown): string[] {
-  const urls = new Set<string>();
-  function visit(node: unknown): void {
-    if (Array.isArray(node)) { node.forEach(visit); return; }
-    const data = obj(node);
-    if (!data) return;
-    for (const [key, child] of Object.entries(data)) {
-      if (mediaKeys.has(key) && typeof child === 'string' && /^https:\/\//.test(child)) urls.add(child);
-      else if (key === 'media_urls' && Array.isArray(child)) {
-        for (const item of child) if (typeof item === 'string' && /^https:\/\//.test(item)) urls.add(item);
-      } else if (['data', 'content', 'result', 'response', 'output', 'images', 'audios', 'videos', 'items', 'task'].includes(key)) visit(child);
-    }
-  }
-  visit(value);
-  return [...urls];
+function taskKey(value: string): string {
+  const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  return uuid.test(value) ? value.toLowerCase() : value;
 }
 
-export function normalizeTask(body: unknown, fallbackTaskId = ''): TaskResult {
+function resultRecords(value: unknown): Record<string, unknown>[] {
+  if (Array.isArray(value)) return value.flatMap(resultRecords);
+  const data = obj(value);
+  return data ? [data, ...resultKeys.flatMap((key) => resultRecords(data[key]))] : [];
+}
+
+function states(value: Record<string, unknown>): string[] {
+  return [str(value.status).trim().toLowerCase(), str(value.state).trim().toLowerCase()];
+}
+
+function videos(records: Record<string, unknown>[]): { urls: string[]; videoId: string } {
+  const urls = new Set<string>();
+  let videoId = '';
+  for (const record of records) {
+    const direct = str(record.video_url);
+    if (URL.canParse(direct) && new URL(direct).protocol === 'https:') {
+      urls.add(direct);
+      videoId ||= str(record.video_id);
+    }
+    const otherUrls = [record.url, record.file_url, record.media_url,
+      ...(Array.isArray(record.media_urls) ? record.media_urls : [])];
+    for (const url of otherUrls) {
+      if (typeof url !== 'string' || !URL.canParse(url)) continue;
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:' && /\.(mp4|webm|mov|m4v|mkv|avi|mpeg)$/i.test(parsed.pathname)) urls.add(url);
+    }
+  }
+  return { urls: [...urls], videoId };
+}
+
+export function normalizeTask(body: unknown, options: { lookup?: boolean; taskId?: string } = {}): TaskResult {
   const data = obj(body);
   if (!data) throw new Error('Ace Data Cloud returned an invalid task response.');
   let responseValue: unknown = data.response;
@@ -64,24 +83,53 @@ export function normalizeTask(body: unknown, fallbackTaskId = ''): TaskResult {
   }
   const response = obj(responseValue);
   const task = obj(data.task);
-  const taskId = id(data.task_id) || id(data.id) || id(task?.id) || id(response?.task_id) || fallbackTaskId;
-  const traceId = str(data.trace_id) || str(response?.trace_id) || str(task?.trace_id);
-  const states = [data.status, data.state, task?.status, task?.state, response?.status, response?.state]
-    .filter((value): value is string => typeof value === 'string')
-    .map((value) => value.toLowerCase());
-  const urls = [...new Set([...mediaUrls(data), ...mediaUrls(response)])];
-  const unfinished = 'finished_at' in data && data.finished_at == null;
-  const hasFailure = states.some((state) => failed.has(state)) || data.success === false || response?.success === false || Boolean(data.error) || Boolean(response?.error);
-  const isPending = unfinished || states.some((state) => pending.has(state));
-  const hasSuccess = states.some((state) => successful.has(state)) || response?.success === true || urls.length > 0;
-  const outerPending = (typeof data.status === 'string' && pending.has(data.status.toLowerCase())) || (typeof data.state === 'string' && pending.has(data.state.toLowerCase()));
-  const status: TaskResult['status'] = outerPending ? 'pending' : hasFailure ? 'failed' : isPending ? 'pending' : hasSuccess ? 'succeeded' : 'pending';
+  const returnedIds = [id(data.task_id), id(data.id), id(task?.id), id(response?.task_id)].filter(Boolean);
+  const traceIds = [str(data.trace_id), str(response?.trace_id), str(task?.trace_id)].filter(Boolean);
+  const taskId = returnedIds[0] ?? '';
+  const traceId = traceIds[0] ?? '';
+  if (options.lookup) {
+    if (!taskId) throw new Error('Wan task was not found. Check the original task ID.');
+    const expected = taskKey(options.taskId ?? taskId);
+    if (returnedIds.some((value) => taskKey(value) !== expected)) {
+      throw new Error('Wan returned a different task. Check the original task ID.');
+    }
+    if (traceIds.some((value) => value !== traceId)) {
+      throw new Error('Wan returned a different trace for the original task.');
+    }
+  }
+
+  const payload = 'response' in data ? response : data;
+  const results = resultRecords(payload);
+  const records = [data, ...resultRecords(task), ...results];
+  const { urls, videoId } = videos(results);
+  const hasFinish = data.finished_at != null && data.finished_at !== '';
+  const isPending = records.some((value) => states(value).some((state) => pending.has(state)));
+  const hasFailure = records.some((value) => {
+    const indicators = states(value);
+    return indicators.some((state) => failed.has(state))
+      || (!indicators.some((state) => pending.has(state)) && (value.success === false || Boolean(value.error)));
+  });
+
+  let status: TaskResult['status'] = 'pending';
+  let errorCode: TaskResult['errorCode'];
+  if (!states(data).some((state) => pending.has(state)) && hasFailure) {
+    status = 'failed';
+  } else if (!isPending && (!options.lookup || hasFinish)) {
+    if (urls.length > 0) status = 'succeeded';
+    else if (hasFinish) {
+      status = 'failed';
+      errorCode = 'missing_video';
+    }
+  }
+
   const cost = obj(response?.cost) ?? obj(data.cost);
   const amount = cost?.amount;
   return {
     taskId, traceId, status, success: status === 'succeeded',
     mediaUrls: status === 'succeeded' ? urls : [],
-    costCredits: typeof amount === 'number' && Number.isFinite(amount) ? amount : null
+    costCredits: typeof amount === 'number' && Number.isFinite(amount) ? amount : null,
+    ...(status === 'succeeded' && videoId ? { videoId } : {}),
+    ...(errorCode ? { errorCode } : {})
   };
 }
 
@@ -127,7 +175,7 @@ export async function submitGeneration(input: GenerateInput, apiKey: string): Pr
 
 export async function retrieveTask(taskId: string, apiKey: string): Promise<TaskResult> {
   const body = await post(TASK_PATH, apiKey, { action: 'retrieve', id: taskId });
-  return normalizeTask(body, taskId);
+  return normalizeTask(body, { lookup: true, taskId });
 }
 
 export async function retrieveTasks(taskIds: string[], apiKey: string): Promise<{ status: 'pending' | 'succeeded' | 'failed'; success: boolean; taskIds: string[]; mediaUrls: string[]; items: TaskResult[] }> {
@@ -143,10 +191,13 @@ export async function retrieveTasks(taskIds: string[], apiKey: string): Promise<
     : Array.isArray(envelope?.data) ? envelope.data
     : [];
   // Batch APIs omit missing tasks; response position does not identify a task.
-  const items = rawItems.map((item) => normalizeTask(item));
-  const returnedIds = new Set(items.map((item) => item.taskId));
-  const hasAllTasks = taskIds.every((taskId) => returnedIds.has(taskId))
-    && items.every((item) => taskIds.includes(item.taskId));
+  const items = rawItems.map((item) => normalizeTask(item, { lookup: true }));
+  const requestedIds = new Set(taskIds.map(taskKey));
+  const returnedIds = new Set(items.map((item) => taskKey(item.taskId)));
+  if (returnedIds.size !== items.length || [...returnedIds].some((taskId) => !requestedIds.has(taskId))) {
+    throw new Error('Wan batch results did not match the original tasks.');
+  }
+  const hasAllTasks = returnedIds.size === requestedIds.size;
   const status = !hasAllTasks || items.length === 0 || items.some((item) => item.status === 'pending')
     ? 'pending'
     : items.some((item) => item.status === 'failed') ? 'failed' : 'succeeded';

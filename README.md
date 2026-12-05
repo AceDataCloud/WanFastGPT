@@ -8,14 +8,14 @@ Generate video and retrieve the result in a FastGPT workflow. [简体中文](REA
 
 Wan 2.6 i2v/i2v-flash use image2video mode and a first-frame image; r2v uses image2video mode with up to three reference video URLs. For the default Wan 3 model, supply references in the typed **Wan 3 reference media** list: use `first_frame` for an image, `reference_video` for a video, and `reference_audio` for audio. Wan 3 infers its mode from `media` and does not use the Wan 2.6 reference fields. Frame media cannot be mixed with reference media. The model field remains free text; choose the documented mode, resolution, duration and references for the selected model. Wan 2.6 durations are 5, 10, or 15 seconds.
 
-The Model field lists the current published models in its help text and still accepts exact model IDs as free text. Its catalog is generated from the public API contract. A daily workflow proposes a draft source update; it never publishes a package or runs generation. Review and release are separate. Existing tool IDs, text-generation defaults and task lookup behavior are preserved. No paid model execution was performed for this update.
+The Model field lists the current published models in its help text and accepts exact model IDs as free text. Its catalog is generated from the public API contract. A daily workflow proposes draft source updates for review.
 
 
 ## Quick start
 
 ### 1. Install
 
-Use FastGPT 4.15 or later. Once published, search FastGPT Marketplace for **Ace Data Cloud Wan** and verify the author is **Ace Data Cloud**. Before listing, a business or self-hosted administrator can build and upload this repository's .pkg. FastGPT Cloud does not currently allow direct custom plugin uploads.
+Use FastGPT 4.15 or later. Search the [FastGPT Marketplace](https://cloud.fastgpt.io/config/tool/marketplace) for **Ace Data Cloud Wan** by **Ace Data Cloud**. Use 0.2.8 or later for the completed video and identity checks described below. If the Marketplace still offers an older version, a system administrator can install the [author release package](https://github.com/AceDataCloud/WanFastGPT/releases/latest). Team installation requires a team administrator or owner, a FastGPT commercial license, and the team plugin upload setting. [FastGPT installation guide](https://github.com/labring/FastGPT/blob/main/document/content/plugin/team-installation.mdx)
 
 ### 2. Get an API key
 
@@ -39,7 +39,7 @@ In **Studio → Create Agent → Workflow**, start with **Process starts**. From
 
 For **Retrieve task → Task ID**, choose **Variable Reference → Generate video → Task ID**. In **Assigned Reply**, insert the Retrieve task outputs (status, success, taskId, mediaUrls, and costCredits) with the variable picker. Choose **Save Only**, then **Run Preview** once. If status is pending, save taskId. To check later, create a separate **Process starts → Retrieve task → Basic / Assigned Reply** workflow and enter that same ID. Running the generation workflow again submits and bills another generation.
 
-When status is succeeded and success is true, open a link from mediaUrls. Match the task ID and reported Credits with Ace Data Cloud request history; pricing and your package exchange rate may change.
+When status is succeeded and success is true, play the video from mediaUrls. The result also includes videoId when reported by the API. A finished task without a video URL returns failed with `missing_video`. Match the task ID and reported Credits with Ace Data Cloud request history.
 
 The FastGPT screenshots below show installation and a **read-only query of a previously generated task**. They do not show a new FastGPT generation.
 
@@ -51,7 +51,7 @@ The FastGPT screenshots below show installation and a **read-only query of a pre
 
 For several existing tasks, **Retrieve tasks** accepts 1–20 Task IDs and queries them in one read-only call. Check each item’s status; a batch is complete only when all items succeed. This does not submit new generation.
 
-A batch stays pending if a requested task is missing or a returned task ID cannot be matched. Verify the existing IDs; do not submit generation again.
+A batch stays pending if the response omits a requested task. A response with foreign or duplicate task records is rejected. Verify the original IDs and query them again.
 
 ### 4. Copyable no-key example
 

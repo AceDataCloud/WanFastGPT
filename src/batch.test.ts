@@ -6,7 +6,7 @@ afterEach(() => vi.unstubAllGlobals());
 const completed = (id: string) => ({
   id,
   finished_at: 1,
-  response: { success: true, data: [{ url: `https://example.com/${id}.png` }] }
+  response: { success: true, data: [{ video_url: `https://example.com/${id}.mp4` }] }
 });
 
 describe('batch task identity and completeness', () => {
@@ -28,18 +28,13 @@ describe('batch task identity and completeness', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
       items: [completed('first'), completed('other')]
     })));
-    const result = await retrieveTasks(['first', 'second'], 'test-key');
-    expect(result.status).toBe('pending');
-    expect(result.success).toBe(false);
+    await expect(retrieveTasks(['first', 'second'], 'test-key')).rejects.toThrow('did not match the original tasks');
   });
 
   it('does not invent an ID for an unidentified response item', async () => {
     const { id: _id, ...unidentified } = completed('first');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ items: [unidentified] })));
-    const result = await retrieveTasks(['first'], 'test-key');
-    expect(result.status).toBe('pending');
-    expect(result.success).toBe(false);
-    expect(result.items[0].taskId).toBe('');
+    await expect(retrieveTasks(['first'], 'test-key')).rejects.toThrow('original task ID');
   });
 
   it('accepts complete successful items in a different order', async () => {

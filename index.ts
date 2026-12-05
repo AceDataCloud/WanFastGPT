@@ -29,7 +29,9 @@ const outputSchema = z.object({
   status: z.enum(['pending', 'succeeded', 'failed']).meta({ title: 'Task status' } satisfies OutputSchemaMetaType),
   success: z.boolean().meta({ title: 'Succeeded' } satisfies OutputSchemaMetaType),
   mediaUrls: z.array(z.string()).meta({ title: 'Media URLs' } satisfies OutputSchemaMetaType),
-  costCredits: creditValue().meta({ title: 'Reported Credits' } satisfies OutputSchemaMetaType)
+  costCredits: creditValue().meta({ title: 'Reported Credits' } satisfies OutputSchemaMetaType),
+  videoId: z.string().optional().meta({ title: 'Video ID' } satisfies OutputSchemaMetaType),
+  errorCode: z.literal('missing_video').optional().meta({ title: 'Error code' } satisfies OutputSchemaMetaType)
 });
 
 const generateInput = z.object({
@@ -77,6 +79,8 @@ const batchOutputSchema = z.object({
     success: z.boolean(),
     mediaUrls: z.array(z.string()),
     costCredits: creditValue(),
+    videoId: z.string().optional(),
+    errorCode: z.literal('missing_video').optional(),
   })).meta({ title: 'Tasks' } satisfies OutputSchemaMetaType)
 });
 
@@ -97,13 +101,13 @@ const batchHandler = createToolHandler({
 export default defineToolSet({
   manifest: {
     pluginId: 'acedataWan',
-    version: '0.2.7',
+    version: '0.2.8',
     name: { en: 'Ace Data Cloud Wan', 'zh-CN': 'Ace Data Cloud Wan 视频' },
     description: {
       en: 'Generate video with Wan through Ace Data Cloud and retrieve the same task.',
       'zh-CN': '通过 Ace Data Cloud Wan 视频生成并查询同一任务。'
     },
-    versionDescription: { en: 'Apply workflow defaults and validate model references', 'zh-CN': '应用工作流默认值并校验模型参考素材' },
+    versionDescription: { en: 'Verify completed video and the original task', 'zh-CN': '核对成片与原任务' },
     author: 'Ace Data Cloud',
     repoUrl: 'https://github.com/AceDataCloud/WanFastGPT',
     tutorialUrl: 'https://github.com/AceDataCloud/WanFastGPT#quick-start',
