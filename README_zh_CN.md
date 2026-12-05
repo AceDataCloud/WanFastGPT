@@ -10,12 +10,12 @@
 
 Wan 2.6 i2v/i2v-flash 使用 image2video 模式并提供首帧图；r2v 使用 image2video 模式和最多三个参考视频 URL。默认的 Wan 3 模型应在带类型的 **Wan 3 reference media** 中提供素材：图片首帧用 `first_frame`，参考视频用 `reference_video`，参考音频用 `reference_audio`。Wan 3 根据 `media` 自动识别模式，不使用 Wan 2.6 的参考素材字段；首尾帧不能与参考素材混用。模型仍可自由输入；请按所选模型使用对应模式、分辨率、时长和参考素材。Wan 2.6 时长为 5、10 或 15 秒。
 
-模型字段的说明列出当前公开模型，同时保留精确模型 ID 自由输入。目录由公开 API 合同生成，每日任务仅提出源码草稿更新，不自动发布包或运行生成；审核与发布单独进行。已有工具 ID、文生默认值和任务查询行为保持兼容。本次更新没有执行付费模型调用。
+模型字段的说明列出当前公开模型，支持自由输入精确模型 ID。目录由公开 API 契约生成，每日任务提出源码更新草稿，供审核。
 
 
 ## 从零开始
 
-1. 使用 FastGPT 4.15 或更新版本。上架后在插件市场搜索 **Ace Data Cloud Wan**，核对作者是 **Ace Data Cloud**。上架前，企业版或自部署管理员可构建并上传本仓库的 .pkg；FastGPT 云服务目前不支持用户直接上传自定义插件。
+1. 使用 FastGPT 4.15 或更新版本。在 [FastGPT 插件市场](https://cloud.fastgpt.io/config/tool/marketplace) 搜索 **Ace Data Cloud Wan**，核对作者为 **Ace Data Cloud**。下文的成片与原任务校验适用于 0.2.8 或更新版本。市场仍提供旧版时，系统管理员可安装[作者发行包](https://github.com/AceDataCloud/WanFastGPT/releases/latest)。团队安装须由团队管理员或所有者操作，且需要 FastGPT 商业版授权和系统开启团队上传。 [FastGPT 安装文档](https://github.com/labring/FastGPT/blob/main/document/content/plugin/team-installation.mdx)
 2. 登录 [Ace Data Cloud 应用管理](https://platform.acedata.cloud/console/applications)，打开 **General Application**，确认 Wan 权限、余额和当期价格。点击下图 **1** 复制密钥，或选择 **2 Manage Keys → Create** 新建 FastGPT 专用密钥。若开启 Allowed APIs，同时允许 /wan/videos and /wan/tasks。在 FastGPT 插件配置的 **Ace Data Cloud API key** 只填令牌本身，不加 Bearer 或引号。
 
 ![Ace Data Cloud 的真实应用密钥界面，密钥已遮挡](assets/get-api-key-en.png)
@@ -33,7 +33,7 @@ Wan 2.6 i2v/i2v-flash 使用 image2video 模式并提供首帧图；r2v 使用 i
 **Prompt**：A teal cube slowly rotates on a cream tabletop, studio lighting, no text.
 
 4. 查询工具的 **Task ID** 选择 **Variable Reference → Generate video → Task ID**。在 **Assigned Reply** 中用变量选择器插入查询工具的 status、success、taskId、mediaUrls 和 costCredits。选择 **Save Only**，再用 **Run Preview** 执行一次。若结果为 pending，保存 taskId；之后新建 **Process starts → Retrieve task → Basic / Assigned Reply** 工作流，只填同一个 Task ID 查询。重跑生成工作流会再次提交并计费。
-5. status=succeeded 且 success=true 后打开 mediaUrls。用 taskId 在 Ace Data Cloud 请求记录核对调用与 Credits；实际套餐换算与价格以当期为准。
+5. status=succeeded 且 success=true 后从 mediaUrls 播放成片。API 提供视频 ID 时可读取 videoId，任务已结束但缺视频 URL 时返回 failed 与 `missing_video`。用 taskId 在 Ace Data Cloud 请求记录核对调用与 Credits。
 
 以下 FastGPT 截图展示插件安装，以及**通过 FastGPT 只读查询此前已生成的任务**；并非新发起的 FastGPT 生成。
 
@@ -45,7 +45,7 @@ Wan 2.6 i2v/i2v-flash 使用 image2video 模式并提供首帧图；r2v 使用 i
 
 多个已有任务可用 **Retrieve tasks** 输入 1–20 个 Task ID，一次只读查询。逐项检查状态；只有全部成功时批次才算成功。此工具不会提交新生成。
 
-如果有请求的任务未返回，或返回的任务 ID 无法对应，批量结果会保持待完成。请核对已有任务 ID，不要重新提交生成。
+如果响应省略了某个请求任务，批量结果保持待完成。响应包含其他任务或重复任务时，会拒绝该响应。请核对原任务 ID 后重新查询。
 
 ## 无密钥示例
 

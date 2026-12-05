@@ -82,7 +82,8 @@ test.each([
 });
 
 test('trims task IDs and rejects invalid lookups without generating', async () => {
-  const fetch = mockTransport();
+  const fetch = vi.fn().mockResolvedValue(Response.json({ id: 'task-1' }));
+  vi.stubGlobal('fetch', fetch);
   await invoke('retrieveTask', { taskId: ' task-1 ' });
   expect(fetch.mock.calls[0][0]).toBe('https://api.acedata.cloud/wan/tasks');
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ action: 'retrieve', id: 'task-1' });
